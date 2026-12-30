@@ -306,41 +306,48 @@ html[data-ambientlight-enabled] {
     visibility: hidden !important;
   }
 
-  // Show the ambient light around the video instead of the black background of the player
-  .bpx-player-video-area {
-    background: none !important;
-    overflow: var(--ytal-html5-video-player-overflow, hidden) !important;
-  }
-  // The ambient light is hidden in the mini player (when the page is scrolled down)
-  .bpx-player-container[data-screen="mini"] .bpx-player-video-area {
-    background: #000 !important;
-  }
-
-  /* Video */
-
-  .bpx-player-video-wrap {
-    position: relative;
-
-    > video,
-    > .ambientlight__video-overlay,
-    > .ambientlight__video-debanding {
-      // Removes the black bars and resizes the video
-      clip-path: var(--ytal-video-clip-path, none);
-      scale: var(--ytal-video-scale, none);
+  // The player / video styles below are skipped for HDR videos. Chromium
+  // decides HDR tone mapping per composited frame, and these rules
+  // (clip / scale / overflow / background) can push it off the HDR composition
+  // path, which makes the HDR video look washed out. For HDR videos the
+  // extension leaves the video elements' style untouched.
+  &:not([data-ambientlight-hdr]) {
+    // Show the ambient light around the video instead of the black background of the player
+    .bpx-player-video-area {
+      background: none !important;
+      overflow: var(--ytal-html5-video-player-overflow, hidden) !important;
+    }
+    // The ambient light is hidden in the mini player (when the page is scrolled down)
+    .bpx-player-container[data-screen="mini"] .bpx-player-video-area {
+      background: #000 !important;
     }
 
-    // Disable the direct composition video overlay that can cause artifacts on Windows
-    // https://github.com/WesselKroos/youtube-ambilight/blob/master/TROUBLESHOOT.md#3-nvidia-rtx-video-super-resolution-vsr--nvidia-rtx-video-hdr-does-not-work
-    > video.ambientlight__chromium-bug-direct-video-overlay-workaround {
-      clip-path: var(--ytal-video-clip-path, inset(0% 0%));
-      filter: opacity(1);
-    }
-  }
+    /* Video */
 
-  .bpx-state-mirror .bpx-player-video-wrap {
-    > .ambientlight__video-overlay,
-    > .ambientlight__video-debanding {
-      transform: rotateY(180deg);
+    .bpx-player-video-wrap {
+      position: relative;
+
+      > video,
+      > .ambientlight__video-overlay,
+      > .ambientlight__video-debanding {
+        // Removes the black bars and resizes the video
+        clip-path: var(--ytal-video-clip-path, none);
+        scale: var(--ytal-video-scale, none);
+      }
+
+      // Disable the direct composition video overlay that can cause artifacts on Windows
+      // https://github.com/WesselKroos/youtube-ambilight/blob/master/TROUBLESHOOT.md#3-nvidia-rtx-video-super-resolution-vsr--nvidia-rtx-video-hdr-does-not-work
+      > video.ambientlight__chromium-bug-direct-video-overlay-workaround {
+        clip-path: var(--ytal-video-clip-path, inset(0% 0%));
+        filter: opacity(1);
+      }
+    }
+
+    .bpx-state-mirror .bpx-player-video-wrap {
+      > .ambientlight__video-overlay,
+      > .ambientlight__video-debanding {
+        transform: rotateY(180deg);
+      }
     }
   }
 

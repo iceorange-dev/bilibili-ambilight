@@ -1580,7 +1580,11 @@ Video ready state: ${readyStateToString(videoElem?.readyState)}`);
       this.isOnVideoPage &&
       !this.isVideoHiddenOnWatchPage &&
       !this.videoElem.ended &&
-      !noClipOrScale;
+      !noClipOrScale &&
+      // Do not touch the <video> element at all for HDR videos. Applying
+      // clip-path / scale to an HDR video can make Chromium fall back to a
+      // different (tone-mapped) composition path, altering the HDR image.
+      !this.isHdr;
     if (this.shouldStyleVideoParentElem) {
       // Hide the removed bars with a clip-path and scale the video with the scale property.
       // Both properties are independent of the transform that Bilibili uses to mirror the video.
@@ -1792,7 +1796,9 @@ Video ready state: ${readyStateToString(videoElem?.readyState)}`);
       this.blendedProjectorBuffer.elem.height =
         this.projectorBuffer.elem.height;
     }
-    const videoOverlayEnabled = this.settings.videoOverlayEnabled;
+    // The video overlay draws the video into an SDR canvas on top of the
+    // <video> element, which would alter the HDR picture. Keep it off for HDR.
+    const videoOverlayEnabled = this.settings.videoOverlayEnabled && !this.isHdr;
     const videoOverlay = this.videoOverlay;
     if (videoOverlayEnabled && !videoOverlay) {
       this.initVideoOverlay();
@@ -2102,10 +2108,11 @@ Video ready state: ${readyStateToString(videoElem?.readyState)}`);
         : ''
     );
 
-    // Video Debanding
-    const videoDebandingStrength = parseFloat(
-      this.settings.videoDebandingStrength
-    );
+    // Video Debanding (the noise overlay sits on top of the video, so keep it
+    // off for HDR to avoid altering the HDR picture)
+    const videoDebandingStrength = this.isHdr
+      ? 0
+      : parseFloat(this.settings.videoDebandingStrength);
     if (videoDebandingStrength) {
       if (!this.videoDebandingElem) {
         this.videoDebandingElem = document.createElement('div');
@@ -3306,6 +3313,10 @@ Video ready state: ${readyStateToString(videoElem?.readyState)}`);
         if (this.isHdr === isHdr) return;
 
         this.isHdr = isHdr;
+        // For HDR videos the extension must not touch the video / player styles
+        // (see content.scss), otherwise Chromium leaves the HDR composition
+        // path and the HDR video looks washed out.
+        document.documentElement.toggleAttribute('data-ambientlight-hdr', isHdr);
         if (isHdr) {
           this.initWebGLHdrProjectorBuffer();
           this.projectorBuffer = this.hdrProjectorBuffer;

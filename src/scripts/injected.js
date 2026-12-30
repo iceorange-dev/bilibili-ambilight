@@ -76,9 +76,23 @@ contentScript.addMessageListener(
   }
 );
 
-// Only used by browsers that do not support VideoFrame.colorSpace
+// Only used by browsers that do not support VideoFrame.colorSpace in the
+// content-script context (e.g. Firefox Stable). Detect HDR here in the page's
+// main world so we don't hardcode `false`; fall back to false when we cannot
+// positively determine the color space.
 contentScript.addMessageListener('is-hdr-video', function isHdrVideo() {
-  contentScript.postMessage('is-hdr-video', false);
+  let isHdr = false;
+  try {
+    const video = document.querySelector('video');
+    if (video && typeof VideoFrame !== 'undefined' && video.readyState > 1) {
+      const frame = new VideoFrame(video, { timestamp: 0 });
+      isHdr = frame?.colorSpace?.primaries === 'bt2020';
+      frame.close();
+    }
+  } catch {
+    isHdr = false;
+  }
+  contentScript.postMessage('is-hdr-video', isHdr);
 });
 
 contentScript.addMessageListener(
